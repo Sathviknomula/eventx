@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "EventX - Hackathon Registration & Team Management Platform",
   "engines": {
-    "node": "22.x"
+    "node": ">=22.0.0"
   },
   "scripts": {
     "install:all": "npm install && npm --prefix server install && npm --prefix client install",

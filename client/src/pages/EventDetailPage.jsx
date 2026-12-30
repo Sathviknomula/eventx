@@ -50,7 +50,7 @@ export default function EventDetailPage() {
         participant_name: user?.full_name || prev.participant_name,
         participant_email: user?.email || prev.participant_email,
         organization: user?.organization || prev.organization,
-        track: prev.track || data.event.theme || 'General',
+        track: data.event.theme || 'General',
       }));
     } catch (err) {
       setError(err.message || 'Hackathon not found.');

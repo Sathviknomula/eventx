@@ -96,7 +96,10 @@ router.get('/me', requireAuth, (req, res) => {
 // PATCH /api/auth/me
 router.patch('/me', requireAuth, async (req, res, next) => {
   try {
-    const fullName = cleanString(req.body.full_name || req.user.full_name, 120);
+    const fullName =
+      req.body.full_name !== undefined
+        ? cleanString(req.body.full_name, 120)
+        : req.user.full_name;
     const organization =
       req.body.organization !== undefined
         ? cleanString(req.body.organization, 120)

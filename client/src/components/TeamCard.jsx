@@ -28,11 +28,22 @@ export default function TeamCard({
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(team.team_code);
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(team.team_code);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = team.team_code;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // ignore clipboard errors
+      // fallback failed silently
     }
   };
 

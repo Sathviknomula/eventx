@@ -31,7 +31,13 @@ app.use(
       if (process.env.VERCEL_URL && origin === `https://${process.env.VERCEL_URL}`) {
         return callback(null, true);
       }
-      return callback(null, true);
+      if (
+        process.env.VERCEL_PROJECT_PRODUCTION_URL &&
+        origin === `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      ) {
+        return callback(null, true);
+      }
+      return callback(null, false);
     },
     credentials: true,
   })
@@ -52,6 +58,28 @@ function ensureInitialized() {
   return initPromise;
 }
 
+// Health check (reports database connectivity without leaking secrets)
+app.get('/api/health', async (_req, res) => {
+  try {
+    await ensureInitialized();
+    res.json({
+      status: 'ok',
+      service: 'eventx-api',
+      database: db.mode,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('[EventX Health Check Error]', err);
+    res.status(503).json({
+      status: 'error',
+      service: 'eventx-api',
+      database: db.mode,
+      error: err.isConfigError ? err.message : 'Database initialization failed.',
+      timestamp: new Date().toISOString(),
+    });
+  }
+});
+
 app.use(async (_req, _res, next) => {
   try {
     await ensureInitialized();
@@ -59,16 +87,6 @@ app.use(async (_req, _res, next) => {
   } catch (err) {
     next(err);
   }
-});
-
-// Health check
-app.get('/api/health', (_req, res) => {
-  res.json({
-    status: 'ok',
-    service: 'eventx-api',
-    database: db.mode,
-    timestamp: new Date().toISOString(),
-  });
 });
 
 // API Routes
@@ -88,7 +106,11 @@ app.use((err, _req, res, _next) => {
   console.error('[EventX API Error]', err);
   const status = err.status || 500;
   res.status(status).json({
-    error: status >= 500 ? 'Internal server error. Please try again.' : err.message,
+    error: err.isConfigError
+      ? err.message
+      : status >= 500
+        ? 'Internal server error. Please try again.'
+        : err.message,
   });
 });
 

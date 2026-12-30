@@ -63,27 +63,53 @@ function createSupabaseAdapter() {
     mode: 'supabase',
 
     async init() {
-      const { count, error } = await supabase
+      const { error, count, status } = await supabase
         .from('events')
-        .select('*', { count: 'exact', head: true });
+        .select('id', { count: 'exact' })
+        .limit(1);
 
-      if (error) {
-        throw new Error(
-          `Supabase connection failed: ${error.message}. Ensure supabase/schema.sql has been executed in your Supabase SQL Editor.`
+      if (error || status >= 400) {
+        const msg = error ? error.message : `HTTP ${status}`;
+        const err = new Error(
+          `Supabase connection failed for table "events" (${msg}). Ensure supabase/schema.sql has been executed in your Supabase SQL Editor and verify SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.`
         );
+        err.status = 503;
+        err.isConfigError = true;
+        throw err;
+      }
+
+      const { error: usersError, status: usersStatus } = await supabase
+        .from('users')
+        .select('id')
+        .limit(1);
+
+      if (usersError || usersStatus >= 400) {
+        const msg = usersError ? usersError.message : `HTTP ${usersStatus}`;
+        const err = new Error(
+          `Supabase table "users" check failed (${msg}). Run supabase/schema.sql in your Supabase SQL Editor.`
+        );
+        err.status = 503;
+        err.isConfigError = true;
+        throw err;
       }
 
       if (!count || count === 0) {
-        await supabase.from('events').upsert(seedEvents, { onConflict: 'slug', ignoreDuplicates: true });
+        const { error: seedError } = await supabase
+          .from('events')
+          .upsert(seedEvents, { onConflict: 'slug', ignoreDuplicates: true });
+        if (seedError) {
+          console.error('[EventX] Failed to seed sample events:', seedError.message);
+        }
       }
     },
 
     users: {
       async findByEmail(email) {
+        const normalized = String(email || '').trim().toLowerCase();
         const { data, error } = await supabase
           .from('users')
           .select('*')
-          .ilike('email', email)
+          .eq('email', normalized)
           .maybeSingle();
         if (error) throw error;
         return data || null;
@@ -327,10 +353,11 @@ function createSupabaseAdapter() {
       },
 
       async findByCode(teamCode) {
+        const normalized = String(teamCode || '').trim().toUpperCase();
         const { data, error } = await supabase
           .from('teams')
           .select('*')
-          .ilike('team_code', teamCode)
+          .eq('team_code', normalized)
           .maybeSingle();
         if (error) throw error;
         return enrichTeam(data);

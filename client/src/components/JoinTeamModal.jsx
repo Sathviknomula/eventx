@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { apiRequest } from '../api/client';
 import Alert from './Alert';
@@ -7,11 +8,13 @@ export default function JoinTeamModal({ isOpen, onClose, onSuccess }) {
   const [code, setCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [requiredEventSlug, setRequiredEventSlug] = useState('');
 
   useEffect(() => {
     if (isOpen) {
       setCode('');
       setError('');
+      setRequiredEventSlug('');
     }
   }, [isOpen]);
 
@@ -20,6 +23,7 @@ export default function JoinTeamModal({ isOpen, onClose, onSuccess }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setRequiredEventSlug('');
     setSubmitting(true);
     try {
       const data = await apiRequest('/api/teams/join', {
@@ -30,13 +34,21 @@ export default function JoinTeamModal({ isOpen, onClose, onSuccess }) {
       onClose?.();
     } catch (err) {
       setError(err.message || 'Unable to join team.');
+      if (err.data?.event_slug) {
+        setRequiredEventSlug(err.data.event_slug);
+      }
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.();
+      }}
+    >
       <div className="card relative w-full max-w-md p-6">
         <button
           type="button"
@@ -54,6 +66,15 @@ export default function JoinTeamModal({ isOpen, onClose, onSuccess }) {
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <Alert type="error" message={error} onClose={() => setError('')} />
+          {requiredEventSlug && (
+            <Link
+              to={`/events/${requiredEventSlug}`}
+              onClick={onClose}
+              className="btn-secondary w-full text-xs"
+            >
+              Go to Hackathon Registration Page
+            </Link>
+          )}
 
           <div>
             <label className="label-text" htmlFor="join-code">

@@ -9,6 +9,9 @@ const isVercel = Boolean(process.env.VERCEL);
 
 // Generate a stable ephemeral secret if none is set in local dev,
 // while reminding production deployments to configure JWT_SECRET.
+if ((process.env.NODE_ENV === 'production' || isVercel) && !process.env.JWT_SECRET) {
+  console.warn('[EventX] WARNING: JWT_SECRET is not set. Configure JWT_SECRET in your environment for production security.');
+}
 const jwtSecret = process.env.JWT_SECRET || crypto.createHash('sha256').update('eventx-local-dev-secret-change-in-production').digest('hex');
 
 module.exports = {

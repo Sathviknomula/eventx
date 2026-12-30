@@ -1,0 +1,20 @@
+{
+  "name": "eventx-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EventX Backend API (Node.js + Express + Supabase/PostgreSQL or SQLite fallback)",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "eventx": "file:..",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
